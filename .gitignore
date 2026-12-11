@@ -1,0 +1,51 @@
+# Maven build output
+target/
+*.class
+*.log
+
+# IDE configurations
+.vscode/
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+.factorypath
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+.aws/
+credentials
+credentials.*
+secrets/
+*.key
+*.p12
+*.jks
+*.pem
+
+# Allow the public AWS RDS CA certificate
+!certs/global-bundle.pem
+
+# Local configuration
+application-secret.yaml
+application-secret.yml
+application-private.yaml
+application-private.yml
+
+# Evidence, datasets and backups
+Phase-*-Evidence/
+AI-Dataset/
+assessment-backup*/
+AWS-Resource-Details.txt
+*.zip
+
+# Local databases
+*.db
+*.mv.db
+*.trace.db

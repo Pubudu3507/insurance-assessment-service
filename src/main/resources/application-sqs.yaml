@@ -1,0 +1,5 @@
+app:
+  aws:
+    sqs:
+      queue-url: ${ASSESSMENT_SQS_QUEUE_URL}
+      poll-delay-ms: 1000

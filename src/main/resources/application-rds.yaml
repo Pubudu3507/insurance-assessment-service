@@ -1,0 +1,26 @@
+
+spring:
+  datasource:
+    url: ${ASSESSMENT_DB_URL}
+    driver-class-name: org.postgresql.Driver
+    username: ${ASSESSMENT_DB_USERNAME}
+    password: ${ASSESSMENT_DB_PASSWORD}
+
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 1
+      connection-timeout: 30000
+
+      data-source-properties:
+        sslmode: verify-full
+        sslrootcert: ${ASSESSMENT_DB_SSL_CERT}
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    open-in-view: false
+
+  h2:
+    console:
+      enabled: false

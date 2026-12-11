@@ -1,0 +1,11 @@
+app:
+  aws:
+    region: ${AWS_REGION:ap-southeast-2}
+    credentials-profile: ${ASSESSMENT_AWS_PROFILE:ousl-assessment}
+
+    rekognition:
+      project-version-arn: "${REKOGNITION_MODEL_ARN:arn:aws:rekognition:ap-southeast-2:873009960820:project/ousl-car-damage-classifier/version/ousl-car-damage-classifier.2026-12-11T11.50.05/1796970007878}"
+
+    s3:
+      bucket: ${ASSESSMENT_S3_BUCKET:custom-labels-console-ap-southeast-2-0fe9448691}
+      image-prefix: ${ASSESSMENT_S3_PREFIX:member04-ai-dataset/Inference-Demo/}
