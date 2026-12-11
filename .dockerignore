@@ -1,0 +1,10 @@
+**
+
+!Dockerfile
+!.dockerignore
+
+!target/
+!target/assessment-service-0.0.1-SNAPSHOT.jar
+
+!certs/
+!certs/global-bundle.pem
