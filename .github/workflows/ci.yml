@@ -19,14 +19,12 @@ jobs:
   build-test-analyze:
 
     name: Build, Test, Analyze and Scan
-
     runs-on: ubuntu-latest
-
     timeout-minutes: 35
 
     steps:
 
-      # 1. Checkout GitHub repository
+      # 1. Checkout source code
 
       - name: Checkout source code
         uses: actions/checkout@v6
@@ -48,12 +46,12 @@ jobs:
       - name: Build and run automated tests
         run: mvn -B clean verify
 
-      # 4. Verify JaCoCo coverage report
+      # 4. JaCoCo coverage verification
 
       - name: Verify JaCoCo report
         run: test -s target/site/jacoco/jacoco.xml
 
-      # 5. SonarCloud code quality analysis
+      # 5. SonarCloud analysis
 
       - name: SonarCloud analysis
         env:
@@ -69,14 +67,14 @@ jobs:
             -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml \
             -Dsonar.qualitygate.wait=true
 
-      # 6. Build Docker image
+      # 6. Docker image build
 
       - name: Build Docker image
         run: |
           docker build --pull \
             -t assessment-service:ci .
 
-      # 7. Test Docker container
+      # 7. Container health check
 
       - name: Test Docker container health
         shell: bash
@@ -106,7 +104,7 @@ jobs:
           echo "Container health check failed."
           exit 1
 
-      # 8. Trivy vulnerability scanning
+      # 8. Trivy security scanning
 
       - name: Scan Docker image using Trivy
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
@@ -120,7 +118,7 @@ jobs:
           ignore-unfixed: false
           exit-code: '1'
 
-      # 9. Display security scan results
+      # 9. Display Trivy report
 
       - name: Display Trivy report
         if: always()
@@ -129,7 +127,7 @@ jobs:
             cat trivy-report.txt
           fi
 
-      # 10. Save security report
+      # 10. Save Trivy report
 
       - name: Save Trivy report
         if: always()
@@ -141,14 +139,14 @@ jobs:
           retention-days: 5
           overwrite: true
 
-      # 11. Export successfully verified Docker image
+      # 11. Export verified image
 
       - name: Export verified Docker image
         run: |
           docker save assessment-service:ci \
             | gzip -1 > assessment-image.tar.gz
 
-      # 12. Transfer image to publishing job
+      # 12. Upload verified image
 
       - name: Upload verified Docker image
         uses: actions/upload-artifact@v4
@@ -166,13 +164,9 @@ jobs:
   publish-to-ecr:
 
     name: Publish Verified Image to Amazon ECR
-
     needs: build-test-analyze
-
     if: github.ref == 'refs/heads/main'
-
     runs-on: ubuntu-latest
-
     timeout-minutes: 15
 
     permissions:
@@ -185,7 +179,7 @@ jobs:
 
     steps:
 
-      # 13. Download verified Docker image
+      # 13. Download verified image
 
       - name: Download verified Docker image
         uses: actions/download-artifact@v4
@@ -198,25 +192,27 @@ jobs:
         run: |
           docker load -i assessment-image.tar.gz
 
-      # 15. Authenticate using dedicated IAM user
+      # 15. Configure AWS credentials
+      # Fixed: pinned full commit SHA
 
       - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v6.3.2
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ vars.AWS_REGION }}
           allowed-account-ids: '873009960820'
 
-      # 16. Login to private Amazon ECR
+      # 16. Login to Amazon ECR
+      # Fixed: pinned full commit SHA
 
       - name: Login to Amazon ECR
         id: login-ecr
-        uses: aws-actions/amazon-ecr-login@v2
+        uses: aws-actions/amazon-ecr-login@03f1aad4c6c7ffd436567f42f9384779290529bd # v2.1.7
         with:
           mask-password: 'true'
 
-      # 17. Tag and publish Docker image
+      # 17. Tag and publish image
 
       - name: Tag and push Docker image
         env:
