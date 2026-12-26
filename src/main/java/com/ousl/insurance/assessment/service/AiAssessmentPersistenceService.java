@@ -1,4 +1,3 @@
-
 package com.ousl.insurance.assessment.service;
 
 import java.util.List;
@@ -31,10 +30,15 @@ public class AiAssessmentPersistenceService {
     private final TransactionTemplate
             transactionTemplate;
 
+    private final ResultOutboxService resultOutbox;
+
     public AiAssessmentPersistenceService(
             AssessmentRepository assessmentRepository,
             AiAssessmentService aiAssessmentService,
-            PlatformTransactionManager transactionManager) {
+            PlatformTransactionManager transactionManager,
+            ResultOutboxService resultOutbox) {
+
+        this.resultOutbox = resultOutbox;
 
         this.assessmentRepository =
                 assessmentRepository;
@@ -59,6 +63,40 @@ public class AiAssessmentPersistenceService {
             String bucket,
             String objectKey) {
 
+        return saveOnce(jobId, claimId, imageId, bucket, objectKey,
+                () -> aiAssessmentService.processAssessment(jobId, claimId, imageId, bucket, objectKey));
+    }
+
+    public AssessmentResponse processAndSaveFromMember03(String jobId, String claimId,
+            String imageId, String bucket, String objectKey, Member03ImageClient imageClient) {
+        Objects.requireNonNull(imageClient);
+        return saveOnce(jobId, claimId, imageId, bucket, objectKey,
+                () -> aiAssessmentService.processAssessmentBytes(jobId, claimId, imageId,
+                        imageClient.downloadImage(imageId, bucket, objectKey)));
+    }
+
+    /** Process a direct upload using the same persistence and replay checks. */
+    public AssessmentResponse processUpload(String jobId, String claimId,
+            String imageId, byte[] imageBytes) {
+        if (imageBytes == null || imageBytes.length == 0
+                || imageBytes.length > 4 * 1024 * 1024) {
+            throw new IllegalArgumentException("Invalid image size.");
+        }
+        byte[] bytes = imageBytes.clone();
+        String fingerprint;
+        try {
+            fingerprint = java.util.HexFormat.of().formatHex(
+                    java.security.MessageDigest.getInstance("SHA-256").digest(bytes));
+        } catch (java.security.NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 unavailable", ex);
+        }
+        // Reserved marker cannot be a valid S3 bucket name.
+        return saveOnce(jobId, claimId, imageId, "direct:upload", "sha256:" + fingerprint,
+                () -> aiAssessmentService.processAssessmentBytes(jobId, claimId, imageId, bytes));
+    }
+
+    private AssessmentResponse saveOnce(String jobId, String claimId, String imageId,
+            String bucket, String objectKey, java.util.function.Supplier<Assessment> classify) {
         // Step 01: Validate request information.
 
         validateRequest(
@@ -93,15 +131,9 @@ public class AiAssessmentPersistenceService {
         // This happens outside our database transaction.
 
         Assessment assessment =
-                aiAssessmentService.processAssessment(
-                        jobId,
-                        claimId,
-                        imageId,
-                        bucket,
-                        objectKey
-                );
+                classify.get();
 
-        // Step 04: Record the original image location.
+        // Step 04: Record the S3 reference or direct-upload fingerprint.
 
         assessment.recordAiSource(
                 bucket,
@@ -139,6 +171,8 @@ public class AiAssessmentPersistenceService {
                                                         assessment
                                                 );
 
+                                // Persist the result event in the SAME database transaction.
+                                resultOutbox.enqueue(saved);
                                 return toResponse(saved);
                             }
                     )
@@ -335,7 +369,8 @@ public class AiAssessmentPersistenceService {
 
                 assessment.getAssessmentStatus(),
 
-                assessment.isReviewRequired()
+                assessment.isReviewRequired(),
+                assessment.getVersion()
         );
     }
 }

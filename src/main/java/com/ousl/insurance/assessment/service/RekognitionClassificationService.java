@@ -50,7 +50,19 @@ public class RekognitionClassificationService {
                 .s3Object(s3Object)
                 .build();
 
-        // 4. Prepare the Rekognition request
+        return detect(image);
+    }
+
+    public List<AiLabelPrediction> classifyBytes(byte[] bytes) {
+        if (bytes == null || bytes.length == 0 || bytes.length > 4 * 1024 * 1024)
+            throw new IllegalArgumentException("Invalid image size");
+        Image image = Image.builder()
+                .bytes(software.amazon.awssdk.core.SdkBytes.fromByteArray(bytes))
+                .build();
+        return detect(image);
+    }
+
+    private List<AiLabelPrediction> detect(Image image) {
         DetectCustomLabelsRequest request =
                 DetectCustomLabelsRequest.builder()
                         .projectVersionArn(

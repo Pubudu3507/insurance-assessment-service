@@ -1,0 +1,7 @@
+# Activate only after the Member 02 standard queue is available.
+app:
+  aws:
+    results:
+      queue-url: ${ASSESSMENT_RESULT_QUEUE_URL}
+      region: ${ASSESSMENT_RESULT_QUEUE_REGION:${AWS_REGION:ap-southeast-2}}
+      poll-delay-ms: 3000

@@ -9,8 +9,9 @@ eureka:
     register-with-eureka: true
     fetch-registry: true
     service-url:
-      defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka/}
+      defaultZone: "${EUREKA_SERVER_URL:http://15.135.229.202:8761/eureka/}"
 
   instance:
-    hostname: ${ASSESSMENT_INSTANCE_HOST:localhost}
-    prefer-ip-address: false
+    prefer-ip-address: true
+    ip-address: "${ASSESSMENT_INSTANCE_IP}"
+    non-secure-port: ${ASSESSMENT_PUBLIC_PORT:8084}

@@ -1,4 +1,3 @@
-
 package com.ousl.insurance.assessment.config;
 
 import java.time.Duration;
@@ -11,13 +10,13 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
-import software.amazon.awssdk.auth.credentials.ProfileCredentialsProvider;
+import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.sqs.SqsClient;
 
 @Configuration(proxyBeanMethods = false)
 @EnableScheduling
-@Profile("aws-ai & sqs & !local")
+@Profile("aws-ai & (sqs | jobs) & !local")
 public class SqsConfig {
 
     private static final Logger log =
@@ -26,7 +25,7 @@ public class SqsConfig {
     @Bean(destroyMethod = "close")
     public SqsClient sqsClient(
             AwsProperties awsProperties,
-            ProfileCredentialsProvider awsCredentialsProvider) {
+            AwsCredentialsProvider awsCredentialsProvider) {
 
         SqsClient client = SqsClient.builder()
 

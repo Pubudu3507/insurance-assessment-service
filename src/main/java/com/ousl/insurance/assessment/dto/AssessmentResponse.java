@@ -1,4 +1,3 @@
-
 package com.ousl.insurance.assessment.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -26,7 +25,17 @@ public record AssessmentResponse(
 
         AssessmentStatus assessmentStatus,
 
-        boolean reviewRequired
+        boolean reviewRequired,
+
+        int version
 
 ) {
+    // Keep compatibility with existing callers and tests.
+    public AssessmentResponse(UUID assessmentId, String claimId, String vehicleType,
+                              List<DetectedDamageResponse> detectedDamages,
+                              Integer totalEstimatedLkr, AssessmentStatus assessmentStatus,
+                              boolean reviewRequired) {
+        this(assessmentId, claimId, vehicleType, detectedDamages, totalEstimatedLkr,
+                assessmentStatus, reviewRequired, 1);
+    }
 }

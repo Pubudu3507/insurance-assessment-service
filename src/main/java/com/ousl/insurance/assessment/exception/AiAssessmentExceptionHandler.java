@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import com.ousl.insurance.assessment.controller.AiAssessmentController;
 
 @RestControllerAdvice(
-        assignableTypes = AiAssessmentController.class
+        assignableTypes = {AiAssessmentController.class, com.ousl.insurance.assessment.controller.DirectAssessmentController.class}
 )
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class AiAssessmentExceptionHandler {

@@ -1,4 +1,3 @@
-
 package com.ousl.insurance.assessment.service;
 
 import java.util.List;
@@ -53,6 +52,12 @@ class AiAssessmentPersistenceServiceTest {
     @Autowired
     private PlatformTransactionManager transactionManager;
 
+    @Autowired
+    private ResultOutboxService resultOutbox;
+
+    @Autowired
+    private com.ousl.insurance.assessment.repository.ResultOutboxRepository outboxRepository;
+
     private RekognitionClassificationService
             classificationService;
 
@@ -64,6 +69,7 @@ class AiAssessmentPersistenceServiceTest {
 
         // Clear only the isolated test database.
 
+        outboxRepository.deleteAll();
         assessmentRepository.deleteAll();
 
         classificationService = mock(
@@ -89,8 +95,33 @@ class AiAssessmentPersistenceServiceTest {
 
                         aiAssessmentService,
 
-                        transactionManager
+                        transactionManager,
+                        resultOutbox
                 );
+    }
+
+    @Test
+    void shouldQueueOneEventForDuplicateAiJob() {
+        mockPredictions(93.0f, 10.0f, 25.0f);
+        AssessmentResponse first = process();
+        assertEquals(first.assessmentId(), process().assessmentId());
+        assertEquals(1, outboxRepository.count());
+        var event = outboxRepository.findAll().get(0).toEvent();
+        assertEquals(first.assessmentId(), event.assessmentId());
+        assertEquals(1, event.version());
+        assertEquals(AssessmentStatus.COMPLETED, event.assessmentStatus());
+    }
+
+    @Test
+    void shouldQueueUncertainAiResult() {
+        mockPredictions(40.0f, 40.0f, 40.0f);
+        AssessmentResponse result = process();
+        assertEquals(AssessmentStatus.REVIEW_REQUIRED, result.assessmentStatus());
+        assertNull(result.totalEstimatedLkr());
+        assertEquals(1, outboxRepository.count());
+        var event = outboxRepository.findAll().get(0).toEvent();
+        assertEquals(AssessmentStatus.REVIEW_REQUIRED, event.assessmentStatus());
+        assertTrue(event.reviewRequired());
     }
 
     // Test 01:

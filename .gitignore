@@ -49,3 +49,13 @@ AWS-Resource-Details.txt
 *.db
 *.mv.db
 *.trace.db
+
+# Python generated files
+__pycache__/
+*.pyc
+*.pyo
+
+# Python generated files
+__pycache__/
+*.pyc
+*.pyo
