@@ -1,4 +1,3 @@
-
 package com.ousl.insurance.assessment.service;
 
 import org.slf4j.Logger;
@@ -37,6 +36,10 @@ public class SqsAssessmentConsumer {
 
     private final String queueUrl;
 
+    // Original sqs-only mode continues to use the AWS S3 reference.
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private Member03ImageClient member03Images;
+
     public SqsAssessmentConsumer(
 
             SqsClient sqsClient,
@@ -67,7 +70,7 @@ public class SqsAssessmentConsumer {
     @Scheduled(
             fixedDelayString =
                     "${app.aws.sqs.poll-delay-ms:1000}",
-            initialDelay = 1000
+            initialDelayString = "${app.aws.sqs.initial-delay-ms:1000}"
     )
     public void pollMessages() {
 
@@ -122,27 +125,13 @@ public class SqsAssessmentConsumer {
                 );
             }
 
-            log.info(
-                    "SQS assessment received. Job ID: {}",
-                    request.jobId()
-            );
+            if (member03Images != null) member03Images.validateJob(request);
 
-            // Reuse existing AI processing,
-            // validation and database persistence.
-
-            AssessmentResponse response =
-                    persistenceService.processAndSave(
-
-                            request.jobId(),
-
-                            request.claimId(),
-
-                            request.imageId(),
-
-                            request.bucket(),
-
-                            request.objectKey()
-                    );
+            AssessmentResponse response = member03Images == null
+                    ? persistenceService.processAndSave(request.jobId(), request.claimId(),
+                            request.imageId(), request.bucket(), request.objectKey())
+                    : persistenceService.processAndSaveFromMember03(request.jobId(), request.claimId(),
+                            request.imageId(), request.bucket(), request.objectKey(), member03Images);
 
             // Delete only after successful database saving.
 

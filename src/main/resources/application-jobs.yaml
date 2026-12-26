@@ -1,0 +1,14 @@
+app:
+  integration:
+    job-token: ${ASSESSMENT_JOB_TOKEN}
+    member03:
+      base-url: ${MEMBER03_BASE_URL}
+      image-token: ${MEMBER03_API_TOKEN}
+      bucket: ${MEMBER03_BUCKET}
+      region: ${MEMBER03_REGION}
+      image-prefix: ${MEMBER03_IMAGE_PREFIX:claims}
+  aws:
+    sqs:
+      queue-url: ${ASSESSMENT_SQS_QUEUE_URL}
+server:
+  address: ${ASSESSMENT_BIND_ADDRESS:127.0.0.1}

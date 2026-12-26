@@ -1,6 +1,7 @@
 app:
   aws:
     region: ${AWS_REGION:ap-southeast-2}
+    credentials-mode: ${ASSESSMENT_AWS_CREDENTIALS_MODE:profile}
     credentials-profile: ${ASSESSMENT_AWS_PROFILE:ousl-assessment}
 
     rekognition:

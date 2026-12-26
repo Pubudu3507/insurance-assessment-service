@@ -1,0 +1,4 @@
+# Required for deployed manual operations. Supply a private random token.
+app:
+  manual:
+    review-token: ${ASSESSMENT_REVIEW_TOKEN:}

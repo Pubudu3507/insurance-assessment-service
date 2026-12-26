@@ -169,7 +169,8 @@ public class AssessmentService {
                 damages,
                 assessment.getTotalEstimatedLkr(),
                 assessment.getAssessmentStatus(),
-                assessment.isReviewRequired()
+                assessment.isReviewRequired(),
+                assessment.getVersion()
         );
     }
 }

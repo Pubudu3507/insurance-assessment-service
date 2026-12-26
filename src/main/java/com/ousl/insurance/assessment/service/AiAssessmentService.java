@@ -1,4 +1,3 @@
-
 package com.ousl.insurance.assessment.service;
 
 import java.util.List;
@@ -50,6 +49,15 @@ public class AiAssessmentService {
             String bucket,
             String objectKey) {
 
+        return assess(jobId, claimId, imageId, () -> classificationService.classify(bucket, objectKey));
+    }
+
+    public Assessment processAssessmentBytes(String jobId, String claimId, String imageId, byte[] bytes) {
+        return assess(jobId, claimId, imageId, () -> classificationService.classifyBytes(bytes));
+    }
+
+    private Assessment assess(String jobId, String claimId, String imageId,
+            java.util.function.Supplier<List<AiLabelPrediction>> classify) {
         // Step 01:
         // Create a new pending assessment.
         // The constructor validates the supplied IDs.
@@ -64,10 +72,7 @@ public class AiAssessmentService {
         // Perform actual AWS Rekognition classification.
 
         List<AiLabelPrediction> predictions =
-                classificationService.classify(
-                        bucket,
-                        objectKey
-                );
+                classify.get();
 
         // Step 03:
         // Validate the returned AI predictions.

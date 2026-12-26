@@ -1,4 +1,3 @@
-
 package com.ousl.insurance.assessment.model;
 
 import jakarta.persistence.*;
@@ -48,6 +47,10 @@ public class Assessment {
     @Enumerated(EnumType.STRING)
     @Column(length = 64)
     private ManualReviewReason manualReviewReason;
+
+    // Business revision, not an editable repair price. Existing rows start at 1.
+    @Column(nullable = false, columnDefinition = "integer default 1")
+    private int version = 1;
 
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
@@ -254,6 +257,32 @@ public class Assessment {
         this.manualReviewReason = reason;
 
         this.totalEstimatedLkr = null;
+    }
+
+    // Reopen an assessment only through the controlled manual correction workflow.
+    // Keep the same damage row if the reviewer selects the same category.
+    public void prepareManualCorrection(DamageType selectedType) {
+        if (assessmentStatus == AssessmentStatus.PENDING) {
+            throw new IllegalStateException("Cannot edit a pending assessment.");
+        }
+        detectedDamages.removeIf(damage -> damage.getDamageType() != selectedType);
+        totalEstimatedLkr = detectedDamages.stream()
+                .mapToInt(DetectedDamage::getRateLkr).sum();
+        assessmentStatus = AssessmentStatus.PENDING;
+        manualReviewReason = null;
+        version = Math.incrementExact(version);
+    }
+
+    public void markManuallyReviewed() {
+        if (assessmentStatus != AssessmentStatus.COMPLETED) {
+            throw new IllegalStateException("Complete the assessment first.");
+        }
+        reviewRequired = false;
+        manualReviewReason = null;
+    }
+
+    public int getVersion() {
+        return version;
     }
 
     // Getters
