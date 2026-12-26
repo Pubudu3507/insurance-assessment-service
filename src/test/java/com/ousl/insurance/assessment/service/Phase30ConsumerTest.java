@@ -2,7 +2,6 @@ package com.ousl.insurance.assessment.service;
 import org.junit.jupiter.api.*;
 import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.*;
-import org.springframework.test.util.ReflectionTestUtils;
 import com.ousl.insurance.assessment.dto.AssessmentResponse;
 import com.ousl.insurance.assessment.model.AssessmentStatus;
 import software.amazon.awssdk.services.sqs.SqsClient;
@@ -14,10 +13,9 @@ class Phase30ConsumerTest {
     private final SqsClient sqs = mock(SqsClient.class);
     private final AiAssessmentPersistenceService persistence = mock(AiAssessmentPersistenceService.class);
     private final Member03ImageClient images = mock(Member03ImageClient.class);
-    private final SqsAssessmentConsumer consumer = new SqsAssessmentConsumer(sqs, JsonMapper.builder().build(), persistence, "test-queue");
+    private final SqsAssessmentConsumer consumer = new SqsAssessmentConsumer(sqs, JsonMapper.builder().build(), persistence, "test-queue", Optional.of(images));
     private static final String BODY = "{\"jobId\":\"job1\",\"claimId\":\"claim1\",\"imageId\":\"img1\",\"bucket\":\"bucket\",\"objectKey\":\"claims/claim1/img1.jpg\"}";
     @BeforeEach void setup() {
-        ReflectionTestUtils.setField(consumer, "member03Images", images);
         message(BODY);
     }
     private void message(String body) {

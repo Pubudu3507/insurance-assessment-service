@@ -4,6 +4,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Autowired;
+import java.util.Optional;
 import org.springframework.context.annotation.Profile;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -37,9 +39,14 @@ public class SqsAssessmentConsumer {
     private final String queueUrl;
 
     // Original sqs-only mode continues to use the AWS S3 reference.
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private Member03ImageClient member03Images;
+    private final Member03ImageClient member03Images;
 
+    public SqsAssessmentConsumer(SqsClient sqsClient, JsonMapper jsonMapper,
+            AiAssessmentPersistenceService persistenceService, String queueUrl) {
+        this(sqsClient, jsonMapper, persistenceService, queueUrl, Optional.empty());
+    }
+
+    @Autowired
     public SqsAssessmentConsumer(
 
             SqsClient sqsClient,
@@ -49,7 +56,9 @@ public class SqsAssessmentConsumer {
             AiAssessmentPersistenceService persistenceService,
 
             @Value("${app.aws.sqs.queue-url}")
-            String queueUrl) {
+            String queueUrl,
+
+            Optional<Member03ImageClient> member03Images) {
 
         if (queueUrl == null || queueUrl.isBlank()) {
 
@@ -65,6 +74,7 @@ public class SqsAssessmentConsumer {
         this.persistenceService = persistenceService;
 
         this.queueUrl = queueUrl;
+        this.member03Images = member03Images.orElse(null);
     }
 
     @Scheduled(
