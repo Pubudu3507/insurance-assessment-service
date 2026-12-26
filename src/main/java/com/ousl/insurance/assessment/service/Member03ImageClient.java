@@ -27,7 +27,7 @@ public class Member03ImageClient {
     public Member03ImageClient(Member03Properties properties, JsonMapper mapper) {
         this.properties=properties;
         this.mapper=mapper;
-        this.baseUrl=properties.baseUrl().replaceAll("/+$","");
+        this.baseUrl=stripTrailingSlashes(properties.baseUrl());
         URI uri=URI.create(baseUrl);
         boolean loopback="http".equals(uri.getScheme()) &&
             ("localhost".equals(uri.getHost()) || "127.0.0.1".equals(uri.getHost()));
@@ -38,13 +38,21 @@ public class Member03ImageClient {
     }
     static void validateReference(Member03Properties p, String jobId, String claimId,
             String imageId, String bucket, String key) {
-        String prefix=p.imagePrefix().replaceAll("/+$","")+"/";
+        String prefix=stripTrailingSlashes(p.imagePrefix())+"/";
         if (!validId(jobId) || !validId(claimId) || !validId(imageId) ||
             !p.bucket().equals(bucket) || key==null || key.length()>1024 ||
             !key.startsWith(prefix+claimId+"/") ||
             !key.substring((prefix+claimId+"/").length()).matches("[A-Za-z0-9_-]{1,255}\\.(?i:jpe?g|png)"))
             throw new IllegalArgumentException("Invalid claim image reference");
     }
+    private static String stripTrailingSlashes(String value) {
+        int end = value.length();
+        while (end > 0 && value.charAt(end - 1) == '/') {
+            end--;
+        }
+        return value.substring(0, end);
+    }
+
     private static boolean validId(String id) {
         return id!=null && id.matches("[A-Za-z0-9_-]{1,255}");
     }
@@ -52,7 +60,7 @@ public class Member03ImageClient {
         validateReference(properties, job.jobId(), job.claimId(), job.imageId(), job.bucket(), job.objectKey());
     }
     public byte[] downloadImage(String imageId, String bucket, String objectKey) {
-        String prefix=properties.imagePrefix().replaceAll("/+$","")+"/";
+        String prefix=stripTrailingSlashes(properties.imagePrefix())+"/";
         if (!validId(imageId) || !properties.bucket().equals(bucket) || objectKey==null ||
             !objectKey.startsWith(prefix)) throw new IllegalArgumentException("Invalid image reference");
         String[] parts=objectKey.substring(prefix.length()).split("/",-1);
